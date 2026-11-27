@@ -1,5 +1,7 @@
 import pygame
 from Player import Player
+from Ball import Ball
+import random
 class Game:
     def __init__(self):
         pygame.init()
@@ -8,21 +10,27 @@ class Game:
         TITLE = "Pong Game | Héctor Méndez"
         FONT = pygame.font.SysFont("Consolas", int(self.WIDTH_SCREEN/20))
         self.BACKGROUND_COLOR = (0,0,0)
+        self.BALL_COLOR = (255,255,255)
         self.gameloop = True
         self.screen = pygame.display.set_mode((self.WIDTH_SCREEN, self.HEIGHT_SCREEN))
         self.player_1 = Player("Héctor", (255,255,255), pygame.K_UP, pygame.K_DOWN)
         self.player_2 = Player("Junior", (255,255,255), pygame.K_w, pygame.K_s)
+        self.ball = Ball()
         pygame.display.set_caption(TITLE)
         self.screen.fill(self.BACKGROUND_COLOR)
         self.clock =  pygame.time.Clock()
         self.obj_player_1 = pygame.Rect(self.WIDTH_SCREEN - 110, self.HEIGHT_SCREEN / 2 - 50, 10, 100)
         self.obj_player_2 = pygame.Rect(110, self.HEIGHT_SCREEN / 2 - 50, 10, 100)
+        self.obj_ball = pygame.Rect(self.WIDTH_SCREEN / 2, self.HEIGHT_SCREEN / 2, 20, 20)
+        self.max_time = 0
+        self.max_points = 0
         self.points_player_1 = 0
         self.points_player_2 = 0
     
     def run(self):
-        while self.gameloop:    
+        while self.gameloop:
             self.draw()
+            self.check_ball_movement()
             self.check_player_movement()
             for event in pygame.event.get():
                 if event.type == pygame.QUIT or self.check_game_over():
@@ -37,9 +45,36 @@ class Game:
     def draw(self):
         pygame.draw.rect(self.screen, self.player_1.PLAYER_COLOR, self.obj_player_1)
         pygame.draw.rect(self.screen, self.player_2.PLAYER_COLOR, self.obj_player_2)
-        
+        pygame.draw.circle(self.screen, self.BALL_COLOR, self.obj_ball.center, 10)
     def check_game_over(self):
         return False
+
+    def check_ball_movement(self):
+        if self.obj_ball.y >= self.HEIGHT_SCREEN:
+            self.ball.speed_y = - 3
+        if self.obj_ball.y <= 0:
+            self.ball.speed_y = + 3
+        if self.obj_ball.x <= 0:
+            self.points_player_2 = +1
+            self.obj_ball.center = (self.WIDTH_SCREEN/2, self.HEIGHT_SCREEN/2)
+            self.ball.speed_x = random.choice([3,-3])
+            self.ball.speed_y = random.choice([3,-3])
+            self.ball.speed = 5
+        if self.obj_ball.x >= self.WIDTH_SCREEN:
+            self.points_player_1 = +1
+            self.ball.speed = 5
+            self.obj_ball.center = (self.WIDTH_SCREEN/2, self.HEIGHT_SCREEN/2)
+            self.ball.speed_x = random.choice([3,-3])
+            self.ball.speed_y = random.choice([3,-3])
+        if self.obj_player_1.x - self.obj_ball.width <= self.obj_ball.x <= self.obj_player_1.x and self.obj_ball.y in range(self.obj_player_1.top - self.obj_ball.width, self.obj_player_1.bottom +self.obj_ball.width):
+            self.ball.speed_x = - self.ball.speed         
+            self.ball.speed = self.ball.speed + 1.5  
+        if self.obj_player_2.x - self.obj_ball.width <= self.obj_ball.x <= self.obj_player_2.x and self.obj_ball.y in range(self.obj_player_2.top - self.obj_ball.width, self.obj_player_2.bottom +self.obj_ball.width):
+            self.ball.speed_x = + self.ball.speed 
+            self.ball.speed = self.ball.speed + 1.5
+
+        self.obj_ball.x += self.ball.speed_x * 2
+        self.obj_ball.y += self.ball.speed_y * 2
 
     def check_player_movement(self):
         keys_pressed = pygame.key.get_pressed()
